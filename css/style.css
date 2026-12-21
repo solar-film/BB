@@ -3630,150 +3630,157 @@
         }
 
         .admin-revenue-card {
-            align-items: flex-start;
-            background: linear-gradient(135deg, #2d5eea 0%, #3b35d9 100%);
-            color: #fff;
-            display: grid;
-            gap: 1rem;
-            grid-template-columns: 3.35rem minmax(0, 1fr);
-            overflow: hidden;
-            position: relative;
-        }
-
-        .admin-revenue-card.is-revenue-secondary {
-            background: linear-gradient(135deg, #ecfdf4 0%, #d9fbe9 100%);
+            background: radial-gradient(circle at 94% 8%, #10b98129, transparent 22%),
+                        linear-gradient(135deg, #ecfdf4, #d9fbe9);
             border: 1px solid #b7f0d0;
-            box-shadow: 0 14px 30px rgba(5, 150, 105, .12);
+            container-type: inline-size;
+            display: flex;
+            flex-direction: column;
+            gap: .625rem;
+            justify-content: space-between;
             order: 3;
+            padding: .8125rem 1rem .875rem;
         }
 
-        .admin-revenue-card::after {
-            background: radial-gradient(circle, rgba(255, 255, 255, .22), transparent 58%);
-            content: "";
-            height: 10rem;
-            position: absolute;
-            right: -3.5rem;
-            top: -3.7rem;
-            width: 10rem;
+        .admin-revenue-total {
+            align-items: center;
+            display: flex;
+            gap: .75rem;
         }
 
         .admin-revenue-icon {
             align-items: center;
-            background: rgba(255, 255, 255, .18);
-            border-radius: 8px;
-            color: #fff;
+            background: #d1fae5;
+            border-radius: 10px;
+            color: #059669;
             display: flex;
-            height: 3.35rem;
+            flex: 0 0 3rem;
+            height: 3rem;
             justify-content: center;
-            position: relative;
-            width: 3.35rem;
-            z-index: 1;
-        }
-
-        .admin-revenue-card h3,
-        .admin-revenue-card p,
-        .admin-revenue-card strong {
-            position: relative;
-            z-index: 1;
         }
 
         .admin-revenue-card h3 {
-            color: #dbe6ff;
-            font-size: .98rem;
-            margin-bottom: .55rem;
+            color: #065f46;
+            font-size: 1rem;
+            line-height: 1.25;
+            margin: 0 0 3px;
         }
 
-        .admin-revenue-card strong {
-            color: #fff;
+        .admin-revenue-total strong {
+            color: #059669;
             display: block;
-            font-size: clamp(2.25rem, 3.15vw, 3.15rem);
+            font-size: clamp(1.75rem, 11.5cqi, 2.75rem);
             font-weight: 900;
+            letter-spacing: -1px;
             line-height: 1;
         }
 
-        .admin-revenue-card strong span {
-            display: inline-block;
-            font-size: clamp(1rem, 1.3vw, 1.18rem);
-            font-weight: 900;
-            margin-left: .25rem;
+        .admin-revenue-total strong span {
+            color: #047857;
+            font-size: 1rem;
+            letter-spacing: 0;
             vertical-align: .08em;
         }
 
-        .admin-revenue-card p {
-            color: #dbe6ff;
+        .admin-revenue-split {
+            background: rgba(255, 255, 255, .86);
+            border: 1px solid #b6ebd4;
+            border-radius: 9px;
+            display: grid;
+            grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+            overflow: hidden;
         }
 
-        .admin-revenue-card.is-revenue-secondary h3 {
-            color: #065f46;
+        .admin-revenue-bar {
+            background: #3479ee;
+            grid-column: 1 / -1;
+            height: 6px;
         }
 
-        .admin-revenue-card.is-revenue-secondary p {
-            color: #53627c;
+        .admin-revenue-bar i {
+            background: #0aaf82;
+            display: block;
+            height: 100%;
         }
 
-        .admin-revenue-card.is-revenue-secondary strong {
-            color: #059669;
+        .admin-revenue-part {
+            --part-color: #047857;
+            --share-bg: #dff9ee;
+            color: var(--part-color);
+            padding: .5rem .68rem .56rem;
         }
 
-        .admin-revenue-card.is-revenue-secondary strong span {
-            color: #047857;
+        .admin-revenue-part.is-roll {
+            --part-color: #205fcf;
+            --share-bg: #e8f1ff;
+            border-left: 1px solid #d5e5ed;
         }
 
-        .admin-revenue-card.is-revenue-secondary .admin-revenue-icon {
-            background: #d1fae5;
-            color: #059669;
-        }
-
-        .admin-revenue-card.is-revenue-secondary::after {
-            background: radial-gradient(circle, rgba(16, 185, 129, .2), transparent 58%);
-        }
-
-        .admin-revenue-card.is-revenue-secondary {
+        .admin-revenue-label {
             align-items: center;
-        }
-
-        .admin-revenue-card.is-revenue-secondary strong {
-            font-size: clamp(2.7rem, 3.8vw, 3.55rem);
-        }
-
-        .admin-money-art {
-            align-items: center;
-            bottom: .9rem;
-            color: #059669;
+            color: #1b3448;
             display: flex;
-            gap: .52rem;
-            opacity: .14;
-            pointer-events: none;
-            position: absolute;
-            right: .85rem;
-            transform: rotate(-8deg);
-            z-index: 0;
+            flex-wrap: wrap;
+            font-size: .8125rem;
+            font-weight: 800;
+            gap: 5px;
+            line-height: 1.125rem;
         }
 
-        .admin-money-art svg {
-            animation: admin-money-float 3.4s ease-in-out infinite;
-            filter: drop-shadow(0 8px 12px rgba(5, 150, 105, .18));
-            stroke-width: 2.6;
+        .admin-revenue-label svg {
+            color: var(--part-color);
+            height: 1rem;
+            width: 1rem;
         }
 
-        .admin-money-art svg:nth-child(2) {
-            animation-delay: .35s;
-            transform: translateY(-.35rem) rotate(10deg);
+        .admin-revenue-label em {
+            background: var(--share-bg);
+            border-radius: 5px;
+            color: var(--part-color);
+            font-size: .72rem;
+            font-style: normal;
+            margin-left: auto;
+            padding: 0 5px;
         }
 
-        .admin-money-art svg:nth-child(3) {
-            animation-delay: .7s;
-            transform: translateY(.25rem) rotate(-12deg);
+        .admin-revenue-part b {
+            display: block;
+            font-size: clamp(1.2rem, 6.55cqi, 1.5625rem);
+            font-weight: 800;
+            letter-spacing: -.45px;
+            line-height: 1.16;
+            margin-top: 2px;
         }
 
-        @keyframes admin-money-float {
-            0%, 100% { translate: 0 0; }
-            50% { translate: 0 -.35rem; }
+        .admin-revenue-part small {
+            font-size: .8125rem;
+            font-weight: 700;
+            letter-spacing: 0;
         }
 
-        @media (prefers-reduced-motion: reduce) {
-            .admin-money-art svg {
-                animation: none;
+        .admin-revenue-split .admin-revenue-note {
+            color: #53627c;
+            font-size: .78rem;
+            grid-column: 1 / -1;
+            margin: 0;
+            padding: .4rem .625rem;
+            text-align: center;
+        }
+
+        .admin-revenue-split .admin-revenue-note.is-invalid { color: #b91c1c; }
+
+        @container (max-width: 360px) {
+            .admin-revenue-split { grid-template-columns: 1fr; }
+            .admin-revenue-part {
+                align-items: center;
+                display: flex;
+                flex-wrap: wrap;
+                gap: .25rem;
+                justify-content: space-between;
+            }
+            .admin-revenue-part.is-roll {
+                border-left: 0;
+                border-top: 1px solid #d5e5ed;
             }
         }
 
@@ -4881,6 +4888,7 @@
             --company-border: #cfe1ff;
             background: var(--company-card-bg);
             border-color: var(--company-border);
+            container-type: inline-size;
             min-height: 14.15rem;
             padding: .95rem 1.05rem .9rem;
         }
@@ -4973,13 +4981,48 @@
         }
 
         .marketing-company-status b.is-good { color: #07883c; }
-        .marketing-company-status b.is-bad { color: #dc2626; }
+
+        .marketing-company-status.is-over {
+            align-self: center;
+            font-size: .92rem;
+        }
 
         .marketing-company-spend {
             align-items: baseline;
             display: flex;
+            flex-wrap: wrap;
             gap: .45rem;
             margin-bottom: .08rem;
+        }
+
+        .marketing-over-budget {
+            align-items: center;
+            align-self: center;
+            background: #fff1f1;
+            border: 1px solid #ffb4b4;
+            border-radius: 8px;
+            color: #b91c1c;
+            display: inline-flex;
+            font-size: .875rem;
+            font-weight: 700;
+            gap: 5px;
+            line-height: 1.3;
+            margin-left: auto;
+            padding: 5px 10px;
+            white-space: nowrap;
+        }
+
+        .marketing-over-budget svg {
+            height: 1.0625rem;
+            stroke-width: 2.2;
+            width: 1.0625rem;
+        }
+
+        .marketing-over-budget b {
+            font-size: 1.25rem;
+            font-weight: 800;
+            letter-spacing: -.3px;
+            line-height: 1.2;
         }
 
         .marketing-company-spend strong {
@@ -5047,7 +5090,7 @@
         .marketing-mini-grid {
             display: grid;
             gap: .45rem;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-template-columns: 1.04fr .93fr .93fr 1.1fr;
             margin-top: .3rem;
         }
 
@@ -5062,6 +5105,10 @@
         .marketing-mini-grid > div.is-contact {
             background: color-mix(in srgb, var(--company-color) 11%, #fff);
             border-color: color-mix(in srgb, var(--company-color) 32%, #fff);
+        }
+
+        .marketing-mini-grid > div:last-child {
+            padding-inline: .25rem;
         }
 
         .marketing-mini-label {
@@ -5108,9 +5155,10 @@
             border-top: 1px solid color-mix(in srgb, var(--company-color) 28%, #fff);
             color: var(--marketing-ink);
             display: flex;
+            flex-wrap: wrap;
             font-size: 1.18rem;
             font-weight: 900;
-            justify-content: center;
+            justify-content: space-evenly;
             margin-top: .7rem;
             padding: .72rem .4rem 0;
         }
@@ -5140,8 +5188,20 @@
             background: #94a3b8;
             display: inline-block;
             height: 1.25rem;
-            margin: 0 1.45rem;
             width: 1px;
+        }
+
+        @container (max-width: 370px) {
+            .marketing-over-budget {
+                font-size: .8rem;
+                gap: 4px;
+                padding: 4px 7px;
+            }
+
+            .marketing-over-budget b { font-size: 1.1rem; }
+            .marketing-mini-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .marketing-company-foot i { display: none; }
+            .marketing-company-foot { column-gap: .75rem; }
         }
 
         .marketing-bottom-grid {
@@ -5566,6 +5626,10 @@
             .marketing-company-status {
                 align-items: flex-start;
                 text-align: left;
+            }
+
+            .marketing-company-status.is-over {
+                align-self: flex-start;
             }
 
             .marketing-platform-row,

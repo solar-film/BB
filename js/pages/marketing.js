@@ -57,7 +57,7 @@ function renderMarketingDeepDiveHTML(current, m, opt, container) {
             contacts,
             leads,
             progress: target > 0 ? (actual / target) * 100 : 0,
-            isOver: target > 0 && actual > target,
+            overBudget: target > 0 ? Math.max(0, Math.round((actual - target) * 100) / 100) : 0,
             googlePercent,
             fbPercent,
             roas: companyRoas,
@@ -160,18 +160,26 @@ function renderMarketingDeepDiveHTML(current, m, opt, container) {
                                 <span class="marketing-company-brand" aria-label="${company.name}">${company.code}</span>
                                 <h3>${company.name}</h3>
                             </div>
-                            <div class="marketing-company-status">
+                            <div class="marketing-company-status${company.overBudget ? ' is-over' : ''}">
                                 <small>ใช้ไป ${safePercent(company.progress)}</small>
-                                <b class="${company.isOver ? 'is-bad' : 'is-good'}">
-                                    <i data-lucide="${company.isOver ? 'alert-triangle' : 'check-circle-2'}" class="w-4 h-4"></i>
-                                    ${company.isOver ? 'เกินงบ' : 'ในงบ'}
-                                </b>
+                                ${company.overBudget ? '' : `
+                                    <b class="is-good">
+                                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                                        ในงบ
+                                    </b>
+                                `}
                             </div>
                         </div>
 
                         <div class="marketing-company-spend">
                             <strong>${money(company.actual)}</strong>
                             <span>/ ${money(company.target)}</span>
+                            ${company.overBudget ? `
+                                <div class="marketing-over-budget">
+                                    <i data-lucide="alert-triangle" aria-hidden="true"></i>
+                                    เกินงบ <b>${company.overBudget.toLocaleString('th-TH')}</b> บาท
+                                </div>
+                            ` : ''}
                         </div>
                         <div class="marketing-progress-track">
                             <span style="width:${clamp(company.progress)}%"></span>

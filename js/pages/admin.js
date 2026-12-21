@@ -1,4 +1,43 @@
 // Render: Sales admin page.
+function renderAdminRevenueCard(total, split) {
+    const money = value => value.toLocaleString('th-TH', { maximumFractionDigits: 2 });
+    const ready = split && !split.error;
+    const showShare = ready && total > 0;
+    const installedShare = showShare ? split.installed / total * 100 : 0;
+    const roundedShare = Math.round(installedShare * 10) / 10;
+    const rollIcon = `
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <ellipse cx="7" cy="10" rx="4.4" ry="6.9" transform="rotate(-18 7 10)"/>
+            <ellipse cx="7" cy="10" rx="1.6" ry="2.8" transform="rotate(-18 7 10)"/>
+            <path d="M5 3.4l10.8-1.2c3.35-.25 6.49 5.4 5.53 10.05L22 19.4 10.7 22 9.8 15.8M10.2 17.8 21.3 15.4"/>
+        </svg>`;
+    const part = (kind, label, icon, amount, share) => `
+        <div class="admin-revenue-part is-${kind}">
+            <div class="admin-revenue-label">
+                ${icon}${label}
+                ${showShare ? `<em>${formatPercent(share)}</em>` : ''}
+            </div>
+            <b>${ready ? `${money(amount)} <small>บาท</small>` : '—'}</b>
+        </div>`;
+
+    return `
+        <article class="admin-revenue-card">
+            <div class="admin-revenue-total">
+                <div class="admin-revenue-icon"><i data-lucide="award" class="w-8 h-8" aria-hidden="true"></i></div>
+                <div>
+                    <h3>ยอดขายจากแอดมิน</h3>
+                    <strong>${money(total)} <span>บาท</span></strong>
+                </div>
+            </div>
+            <div class="admin-revenue-split">
+                ${showShare ? `<div class="admin-revenue-bar" aria-hidden="true"><i style="width:${installedShare}%"></i></div>` : ''}
+                ${part('installed', 'ขายพร้อมติดตั้ง', '<i data-lucide="wrench" aria-hidden="true"></i>', split?.installed, roundedShare)}
+                ${part('roll', 'ขายม้วน', rollIcon, split?.roll, 100 - roundedShare)}
+                ${ready ? '' : `<p class="admin-revenue-note${split?.error ? ' is-invalid' : ''}">${escapeHTML(split?.error || 'ยังไม่ได้ระบุยอดขายม้วน')}</p>`}
+            </div>
+        </article>`;
+}
+
 function renderAdminDeepDiveHTML(current, m, opt, container) {
     const cIdx = dashboardData.findIndex(d => d.id === current.id);
     const prev = cIdx > 0 ? dashboardData[cIdx - 1] : null;
@@ -135,19 +174,7 @@ function renderAdminDeepDiveHTML(current, m, opt, container) {
                     </div>
                 </article>
 
-                <article class="admin-revenue-card is-revenue-secondary">
-                    <div class="admin-money-art" aria-hidden="true">
-                        <i data-lucide="coins" class="w-9 h-9"></i>
-                        <i data-lucide="banknote" class="w-11 h-11"></i>
-                        <i data-lucide="badge-dollar-sign" class="w-8 h-8"></i>
-                    </div>
-                    <div class="admin-revenue-icon"><i data-lucide="award" class="w-8 h-8"></i></div>
-                    <div>
-                        <h3>ยอดขายจากแอดมิน</h3>
-                        <strong>${formatBaht(currentAdminSales)} <span>บาท</span></strong>
-                        <p>ยอดขายจากงานแอดมินปิดเอง</p>
-                    </div>
-                </article>
+                ${renderAdminRevenueCard(currentAdminSales, current.admin.sales.split)}
             </div>
 
             <div class="admin-mid-grid">

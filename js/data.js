@@ -175,6 +175,28 @@ function mappedNumber(parsed, rowMap, key, column, fallbackRow) {
     return cleanNumber(parsed[sourceRow]?.[column]);
 }
 
+// BB-2026 row 156 is the roll portion of the weekly admin total in row 147.
+// Keep an unreported week distinct from an explicit zero, including in older sheets.
+function readAdminSalesSplit(parsed, column) {
+    const row = parsed[155];
+    if (!sourceMetricHas(row, 'ขายม้วน')) return null;
+    const input = String(row[column] ?? '').trim();
+    if (!input || input === '-' || input === 'กรอกตัวเลข') return null;
+
+    const bahtToSatang = value => {
+        const text = String(value ?? '').trim().replace(/^฿\s*|\s*บาท$/g, '');
+        if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(text)) return null;
+        const satang = Math.round(Number(text.replace(/,/g, '')) * 100);
+        return Number.isSafeInteger(satang) ? satang : null;
+    };
+    const total = bahtToSatang(parsed[146]?.[column]);
+    const roll = bahtToSatang(input);
+    if (total === null) return { error: 'กรุณาตรวจสอบยอดขายรวม' };
+    if (roll === null) return { error: 'กรุณาตรวจสอบยอดขายม้วน' };
+    if (roll > total) return { error: 'ยอดขายม้วนสูงกว่ายอดขายรวม' };
+    return { installed: (total - roll) / 100, roll: roll / 100 };
+}
+
 async function loadData() {
     document.getElementById('loading-view').classList.remove('hidden');
     isUsingMock = false; errorMessage = null; feedbackErrorMessage = null;
@@ -273,7 +295,15 @@ async function loadData() {
                 admin: {
                     contacts: { total: cleanNumber(parsed[112]?.[i]), gfs: { line: cleanNumber(parsed[115]?.[i]), fb: cleanNumber(parsed[116]?.[i]), tel: cleanNumber(parsed[117]?.[i]) }, mhl: { line: cleanNumber(parsed[120]?.[i]), fb: cleanNumber(parsed[121]?.[i]), tel: cleanNumber(parsed[122]?.[i]) }, car: cleanNumber(parsed[384]?.[i]) },
                     leads: { target: cleanNumber(parsed[125]?.[i]), actual: cleanNumber(parsed[126]?.[i]), gfs: { line: cleanNumber(parsed[129]?.[i]), tel: cleanNumber(parsed[130]?.[i]), fb: cleanNumber(parsed[131]?.[i]) }, mhl: { line: cleanNumber(parsed[134]?.[i]), tel: cleanNumber(parsed[135]?.[i]), fb: cleanNumber(parsed[136]?.[i]) }, car: mappedNumber(parsed, buildingSourceRows.car, 'installsTotal', i, 406) },
-                    sales: { totalInstalls: cleanNumber(parsed[156]?.[i]), newInstalls: { gfs: cleanNumber(parsed[159]?.[i]), mhl: cleanNumber(parsed[160]?.[i]) }, oldInstalls: { gfs: cleanNumber(parsed[163]?.[i]), mhl: cleanNumber(parsed[164]?.[i]) }, totalSales: cleanNumber(parsed[146]?.[i]), newSales: { gfs: cleanNumber(parsed[149]?.[i]), mhl: cleanNumber(parsed[150]?.[i]) }, oldSales: { gfs: cleanNumber(parsed[153]?.[i]), mhl: cleanNumber(parsed[154]?.[i]) } }
+                    sales: {
+                        totalInstalls: cleanNumber(parsed[156]?.[i]),
+                        newInstalls: { gfs: cleanNumber(parsed[159]?.[i]), mhl: cleanNumber(parsed[160]?.[i]) },
+                        oldInstalls: { gfs: cleanNumber(parsed[163]?.[i]), mhl: cleanNumber(parsed[164]?.[i]) },
+                        totalSales: cleanNumber(parsed[146]?.[i]),
+                        split: readAdminSalesSplit(parsed, i),
+                        newSales: { gfs: cleanNumber(parsed[149]?.[i]), mhl: cleanNumber(parsed[150]?.[i]) },
+                        oldSales: { gfs: cleanNumber(parsed[153]?.[i]), mhl: cleanNumber(parsed[154]?.[i]) }
+                    }
                 },
                 tech: {
                     installs: { 
