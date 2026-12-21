@@ -45,6 +45,16 @@ test('all three companies can display different excess amounts without duplicate
     }
 });
 
+test('fractional budgets use the same whole-baht display as the spend and target', () => {
+    const cards = renderCards({
+        gfs: { actual: 12000, target: 10000.18 },
+        mhl: { actual: 12000, target: 10000.82 },
+        car: { actual: 0, target: 0 }
+    });
+    assert.match(cards.gfs, /เกินงบ 2,000 บาท/);
+    assert.match(cards.mhl, /เกินงบ 1,999 บาท/);
+});
+
 test('no amount is flagged for an unset budget or a floating-point rounding remainder', () => {
     const cards = renderCards({
         gfs: { actual: 100, target: 0 },

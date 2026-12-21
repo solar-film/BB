@@ -175,9 +175,9 @@ function renderMarketingDeepDiveHTML(current, m, opt, container) {
                             <strong>${money(company.actual)}</strong>
                             <span>/ ${money(company.target)}</span>
                             ${company.overBudget ? `
-                                <div class="marketing-over-budget">
+                                <div class="marketing-over-budget" title="เกินงบ ${company.overBudget.toLocaleString('th-TH', { minimumFractionDigits: 2 })} บาท">
                                     <i data-lucide="alert-triangle" aria-hidden="true"></i>
-                                    เกินงบ <b>${company.overBudget.toLocaleString('th-TH')}</b> บาท
+                                    เกินงบ <b>${company.overBudget < 1 ? company.overBudget.toLocaleString('th-TH') : money(company.overBudget)}</b> บาท
                                 </div>
                             ` : ''}
                         </div>
