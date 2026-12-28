@@ -49,6 +49,17 @@ function renderOverviewHTML(current, m, opt, container) {
         `;
     };
 
+    const salesDifference = (value, target) => {
+        if (!Number.isFinite(value) || !Number.isFinite(target) || target <= 0) return '';
+        const satang = Math.round(value * 100) - Math.round(target * 100);
+        if (satang === 0) return '<span class="overview-kpi-difference is-good">ถึงเป้า</span>';
+
+        const label = satang > 0 ? 'เกินเป้า' : 'ขาดอีก';
+        const amount = Math.abs(satang) / 100;
+        const exact = amount.toLocaleString('th-TH', { minimumFractionDigits: 2 });
+        return `<span class="overview-kpi-difference ${satang > 0 ? 'is-good' : 'is-bad'}" title="${label} ${exact} บาท">${label} ${amount < 1 ? exact : currency(amount)} ฿</span>`;
+    };
+
     const companyRows = (sales) => {
         const total = Math.max(sales.gfs + sales.mhl + sales.car, 1);
         const rows = [
@@ -82,7 +93,8 @@ function renderOverviewHTML(current, m, opt, container) {
             <div class="overview-kpi-value">${currency(value)}</div>
             <div class="overview-kpi-meta">
                 ${statusPill(percent)}
-                <span>เป้า&nbsp; ${currency(target)}</span>
+                <span>เป้า ${currency(target)}</span>
+                ${salesDifference(value, target)}
             </div>
             <div class="overview-company-list">${companyRows(sales)}</div>
         </article>

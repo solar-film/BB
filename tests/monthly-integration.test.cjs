@@ -1644,6 +1644,46 @@ test('Monthly weekly roll-up card keeps every source week and reconciled totals 
     assert.equal(app.warnings.length, 0);
 });
 
+test('Overview shows the sales difference against each card target and updates when switching weeks', () => {
+    const app = createHarness();
+    app.run(`
+        dashboardData = [
+            { ...testBase, id: 'first', salesActualTotal: 1000000, salesTargetTotal: 1000000 },
+            { ...testBase, id: 'next', salesActualTotal: 1200000, salesTargetTotal: 900000,
+              overviewMonthlySales: { total: { actual: 2300000, target: 2600000 } } }
+        ];
+        selectedId = 'next';
+        changePage('overview');
+    `);
+    const differences = () => Array.from(
+        app.content().matchAll(/<span class="overview-kpi-difference (is-\w+)"[^>]*>([^<]+)<\/span>/g),
+        ([, tone, label]) => [tone, label]
+    );
+    assert.deepEqual(differences(), [
+        ['is-good', 'เกินเป้า 300,000 ฿'],
+        ['is-bad', 'ขาดอีก 300,000 ฿'],
+        ['is-bad', 'ขาดอีก 97,800,000 ฿']
+    ]);
+    app.run("handleWeekChange({ target: { value: 'first' } })");
+    assert.deepEqual(differences(), [
+        ['is-good', 'ถึงเป้า'],
+        ['is-bad', 'ขาดอีก 300,000 ฿'],
+        ['is-bad', 'ขาดอีก 99,000,000 ฿']
+    ]);
+});
+
+test('Overview omits missing targets and keeps sub-baht differences even when progress rounds to 100%', () => {
+    const app = createHarness();
+    app.run(`
+        dashboardData = [{ ...testBase, id: 'partial', salesActualTotal: 1000.25, salesTargetTotal: 1000,
+            overviewMonthlySales: { total: { actual: 1000.25, target: 0 } } }];
+        selectedId = 'partial';
+        changePage('overview');
+    `);
+    assert.match(app.content(), /เกินเป้า 0\.25 ฿/);
+    assert.equal((app.content().match(/overview-kpi-difference/g) || []).length, 2);
+});
+
 test('Overview groups weekly dates with or without a final month dot', () => {
     const app = createHarness();
     const metrics = JSON.parse(app.run(`
