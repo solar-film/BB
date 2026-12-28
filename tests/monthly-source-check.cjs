@@ -57,6 +57,10 @@ vm.runInContext('updateDashboardUI = () => {}; loadFeedbackData = async () => {}
     const before = vm.runInContext('JSON.stringify(dashboardData)', context);
     const selected = vm.runInContext('selectedId', context);
     const rows = JSON.parse(before);
+    const sheet = context.parseCSV(csv);
+    const monthlyColumns = sheet[1].flatMap((label, index) => label.trim().toLowerCase() === 'monthly' ? [index] : []);
+    const companyRows = { total: 7, gfs: 12, mhl: 18, car: 24 };
+    const auditedSales = {};
     const model = context.window.BBMonthlyData.build(vm.runInContext('dashboardData', context));
     assert.ok(model.months.length, 'Monthly periods must be present');
     assert.equal(model.skipped.length, 0, 'All source week date ranges must parse');
@@ -72,16 +76,24 @@ vm.runInContext('updateDashboardUI = () => {}; loadFeedbackData = async () => {}
             assert.ok(Math.abs(legacy.t - month.sales.target) < 0.01, `${month.key}: target must match existing Monthly KPI`);
             checkedWeeks++;
         }
-        const total = month.entries.reduce((sum, entry) => sum + entry.salesActual, 0);
-        assert.ok(Math.abs(total - month.sales.actual) < 0.01, 'Week table and monthly card must reconcile');
-
-        // Sales and Marketing: sum raw weekly flow fields, never model snapshots.
-        near(month.sales.actual, sum(sourceRows, totalActual), `${month.key} sales.actual`);
-        near(month.sales.target, sum(sourceRows, totalTarget), `${month.key} sales.target`);
+        near(sum(month.entries, entry => entry.salesActual), sum(sourceRows, totalActual), `${month.key} weekly sales`);
+        near(sum(month.entries, entry => entry.salesTarget), sum(sourceRows, totalTarget), `${month.key} weekly target`);
+        const lastWeekColumn = Math.max(...sourceRows.map(row => Number(row.id.replace('col-', ''))));
+        const monthlyColumn = monthlyColumns.find(column => column > lastWeekColumn);
+        assert.ok(monthlyColumn, `${month.key}: Monthly column missing`);
+        const amount = (key, field) => {
+            const index = companyRows[key] + (field === 'actual' ? 1 : 0);
+            const raw = sheet[index][monthlyColumn].trim().replaceAll(',', '');
+            assert.ok(/^-?\d+(?:\.\d+)?$/.test(raw), `${month.key}: invalid Monthly cell for ${key} ${field}`);
+            return Number(raw);
+        };
+        near(month.sales.actual, amount('total', 'actual'), `${month.key} sales.actual`);
+        near(month.sales.target, amount('total', 'target'), `${month.key} sales.target`);
+        auditedSales[month.key] = Object.fromEntries(Object.keys(companyRows).map(key => [key, [amount(key, 'actual'), amount(key, 'target')]]));
         near(month.sales.progress, ratio(month.sales.actual, month.sales.target, 100), `${month.key} sales.progress`);
         for (const company of COMPANIES) {
-            const expectedSalesActual = sum(sourceRows, row => row[company]?.actual);
-            const expectedSalesTarget = sum(sourceRows, row => row[company]?.target);
+            const expectedSalesActual = amount(company, 'actual');
+            const expectedSalesTarget = amount(company, 'target');
             near(month.sales.companies[company].actual, expectedSalesActual, `${month.key} ${company} sales.actual`);
             near(month.sales.companies[company].target, expectedSalesTarget, `${month.key} ${company} sales.target`);
             for (const field of ['actual', 'target', 'google', 'fb']) {
@@ -117,8 +129,8 @@ vm.runInContext('updateDashboardUI = () => {}; loadFeedbackData = async () => {}
         near(month.admin.closeRate, ratio(month.admin.installs, month.admin.leads, 100), `${month.key} admin.closeRate`);
 
         // Building: only GFS + MHL business flows and the roster already shown by Weekly.
-        near(month.building.actual, sum(sourceRows, row => n(row.gfs?.actual) + n(row.mhl?.actual)), `${month.key} building.actual`);
-        near(month.building.target, sum(sourceRows, row => n(row.gfs?.target) + n(row.mhl?.target)), `${month.key} building.target`);
+        near(month.building.actual, amount('gfs', 'actual') + amount('mhl', 'actual'), `${month.key} building.actual`);
+        near(month.building.target, amount('gfs', 'target') + amount('mhl', 'target'), `${month.key} building.target`);
         near(month.building.progress, ratio(month.building.actual, month.building.target, 100), `${month.key} building.progress`);
         assert.deepEqual(Array.from(month.building.reps, person => person.key), REPS, `${month.key}: Weekly rep roster`);
         assert.deepEqual(Array.from(month.building.projects, person => person.key), PROJECTS, `${month.key}: Weekly project roster without projMoos`);
@@ -168,6 +180,8 @@ vm.runInContext('updateDashboardUI = () => {}; loadFeedbackData = async () => {}
         assertNoUnsafeKeys(month);
         assert.equal(Object.prototype.hasOwnProperty.call(month.admin, 'car'), false, `${month.key}: legacy Admin CAR duplicate absent`);
     }
+    assert.deepEqual(Array.from(model.months.find(month => month.key === '2026-12').entries, entry => entry.week), ['Week 53', 'Week 54', 'Week 55', 'Week 56', 'Week 57']);
+    console.log(JSON.stringify(auditedSales));
     context.originalSelection = selected;
     vm.runInContext('selectedId = originalSelection', context);
     assert.equal(vm.runInContext('JSON.stringify(dashboardData)', context), before);

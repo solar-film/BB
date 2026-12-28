@@ -4,6 +4,7 @@
     let selectedMonthKey = '';
     const scrollContainers = new WeakSet();
     const money = value => new Intl.NumberFormat('th-TH', { maximumFractionDigits: 0 }).format(value);
+    const salesMoney = value => new Intl.NumberFormat('th-TH', { maximumFractionDigits: 2 }).format(value);
     const numeric = value => new Intl.NumberFormat('th-TH', { maximumFractionDigits: 1 }).format(value);
     const percent = value => value === null ? '—' : `${numeric(value)}%`;
     const signed = value => `${value > 0 ? '+' : value < 0 ? '−' : ''}${money(Math.abs(value))}`;
@@ -90,7 +91,7 @@
             <div class="monthly-metric-main">
                 <div class="monthly-reference-scene">
                     <div class="monthly-metric-title-row"><span class="monthly-metric-title-icon"><i data-lucide="coins" aria-hidden="true"></i></span><div><h2 class="monthly-metric-heading">${month.coverage.hasPlanDerived ? 'ยอดอ้างอิงจาก Weekly' : 'ยอดขายรวมเดือน'}</h2><p>ภาพรวมผลการดำเนินงานประจำเดือน ${safe(month.label)}</p></div></div>
-                    <div class="monthly-metric-value">${money(month.sales.actual)}<span>บาท</span></div>
+                    <div class="monthly-metric-value">${salesMoney(month.sales.actual)}<span>บาท</span></div>
                     <div class="monthly-metric-attainment"><div class="monthly-sales-progress" aria-hidden="true"><span style="width:${fill}%"></span></div></div>
                     <div class="monthly-metric-progress-scale"><span>0</span><span>${money(month.sales.target)}</span></div>
                     <div class="monthly-reference-ring">
@@ -100,7 +101,7 @@
                     <div class="monthly-reference-quote"><span aria-hidden="true">“</span><p><strong>ทุกก้าวของวันนี้</strong><br>คือโอกาสที่ดีกว่าในวันพรุ่งนี้</p></div>
                 </div>
                 <div class="monthly-reference-kpis">
-                    <div class="monthly-reference-kpi monthly-reference-target"><span class="monthly-reference-kpi-icon"><i data-lucide="target" aria-hidden="true"></i></span><div><h3>เป้ารวมเดือน</h3><strong>${money(month.sales.target)} <small>บาท</small></strong></div></div>
+                    <div class="monthly-reference-kpi monthly-reference-target"><span class="monthly-reference-kpi-icon"><i data-lucide="target" aria-hidden="true"></i></span><div><h3>เป้ารวมเดือน</h3><strong>${salesMoney(month.sales.target)} <small>บาท</small></strong></div></div>
                     <div class="monthly-reference-kpi monthly-reference-gap" data-status="${status.kind}"><span class="monthly-reference-kpi-icon"><i data-lucide="chart-no-axes-column-increasing" aria-hidden="true"></i></span><div><h3>${gapLabel}</h3><strong>${gapValue}</strong></div></div>
                     <div class="monthly-reference-kpi monthly-reference-comparison" data-direction="${direction}"><span class="monthly-reference-kpi-icon"><i data-lucide="${comparisonIcon}" aria-hidden="true"></i></span><div><h3>เปรียบเทียบเดือนก่อน</h3>${comparisonText}</div></div>
                 </div>
@@ -420,7 +421,11 @@
     }
 
     function renderWeeksIncluded(month, coverage) {
-        const totalAdSalesRate = coverage.hasPlanDerived ? null : ratioValue(month.marketing.actual, month.sales.actual);
+        const weeklyActual = month.entries.reduce((total, entry) => total + entry.salesActual, 0);
+        const weeklyTarget = month.entries.reduce((total, entry) => total + entry.salesTarget, 0);
+        const differsFromMonthly = Math.abs(weeklyActual - month.sales.actual) >= 0.005
+            || Math.abs(weeklyTarget - month.sales.target) >= 0.005;
+        const totalAdSalesRate = coverage.hasPlanDerived ? null : ratioValue(month.marketing.actual, weeklyActual);
         return `<article class="monthly-card monthly-weeks-card">
             <div class="monthly-weeks-head"><span class="monthly-weeks-head-icon"><i data-lucide="calendar-range" aria-hidden="true"></i></span><div><h3>สัปดาห์ที่นำมารวม</h3><p>เดือน ${safe(month.label)} · ตรวจสอบยอดรายเดือนย้อนกลับกับ Weekly · หน่วยบาท</p></div><div class="monthly-weeks-art" aria-hidden="true"><span><i></i><i></i><i></i></span><em>Weekly</em></div></div>
             <div class="monthly-table-wrap monthly-weeks-table-wrap" tabindex="0" role="region" aria-label="สัปดาห์ที่นำมารวมในเดือนที่เลือก"><table class="monthly-table monthly-weeks-table"><thead><tr><th scope="col"><span><i data-lucide="calendar-days" aria-hidden="true"></i>สัปดาห์ / ช่วงวันที่</span></th><th scope="col"><span><i data-lucide="target" aria-hidden="true"></i>เป้าหมาย</span></th><th scope="col"><span><i data-lucide="chart-no-axes-column-increasing" aria-hidden="true"></i>ยอดตาม Weekly</span></th><th scope="col"><span><i data-lucide="megaphone" aria-hidden="true"></i>ค่าโฆษณา</span></th><th scope="col"><span><i data-lucide="percent" aria-hidden="true"></i>ค่าโฆษณา / ยอดขาย</span></th></tr></thead><tbody>
@@ -428,15 +433,16 @@
                     const weekNumber = String(entry.week || '').match(/\d+/)?.[0] || '—';
                     const adSalesRate = entry.planDerived ? null : ratioValue(entry.marketingActual, entry.salesActual);
                     const compactDateRange = String(entry.dateRange || '').replace(/\s*[\r\n]+\s*/g, ' · ');
-                    return `<tr class="monthly-week-row"><th scope="row"><span class="monthly-week-number">${safe(weekNumber)}</span><span class="monthly-week-copy"><strong>${safe(entry.week)}</strong><small>${safe(compactDateRange)}${entry.crossMonth ? ' · คร่อมเดือน' : ''}${entry.planDerived ? ' · ข้อมูลจากแผน' : ''}</small></span></th><td class="monthly-week-target">${money(entry.salesTarget)}</td><td class="monthly-week-sales">${money(entry.salesActual)}</td><td class="monthly-week-ad">${money(entry.marketingActual)}</td><td class="monthly-week-ad-rate"><span>${percent(adSalesRate)}</span></td></tr>`;
+                    return `<tr class="monthly-week-row"><th scope="row"><span class="monthly-week-number">${safe(weekNumber)}</span><span class="monthly-week-copy"><strong>${safe(entry.week)}</strong><small>${safe(compactDateRange)}${entry.crossMonth ? ' · คร่อมเดือน' : ''}${entry.planDerived ? ' · ข้อมูลจากแผน' : ''}</small></span></th><td class="monthly-week-target">${salesMoney(entry.salesTarget)}</td><td class="monthly-week-sales">${salesMoney(entry.salesActual)}</td><td class="monthly-week-ad">${money(entry.marketingActual)}</td><td class="monthly-week-ad-rate"><span>${percent(adSalesRate)}</span></td></tr>`;
                 }).join('')}
-            </tbody><tfoot><tr><th scope="row"><span class="monthly-weeks-total-icon"><i data-lucide="chart-pie" aria-hidden="true"></i></span><strong>รวม ${coverage.weekCount} สัปดาห์</strong></th><td class="monthly-week-target">${money(month.sales.target)}</td><td class="monthly-week-sales">${money(month.sales.actual)}</td><td class="monthly-week-ad">${money(month.marketing.actual)}</td><td class="monthly-week-ad-rate"><span>${percent(totalAdSalesRate)}</span></td></tr></tfoot></table></div>
+            </tbody><tfoot><tr><th scope="row"><span class="monthly-weeks-total-icon"><i data-lucide="chart-pie" aria-hidden="true"></i></span><strong>รวม ${coverage.weekCount} สัปดาห์</strong></th><td class="monthly-week-target">${salesMoney(weeklyTarget)}</td><td class="monthly-week-sales">${salesMoney(weeklyActual)}</td><td class="monthly-week-ad">${money(month.marketing.actual)}</td><td class="monthly-week-ad-rate"><span>${percent(totalAdSalesRate)}</span></td></tr></tfoot></table></div>
+            ${differsFromMonthly ? '<p class="monthly-data-note">ตารางนี้รวมจากช่อง Week ส่วนยอดและเป้าบนการ์ดใช้ค่าจากช่อง Monthly ในชีตเมื่อมีข้อมูล</p>' : ''}
         </article>`;
     }
 
     function render(container) {
         document.getElementById('header-title').innerText = 'สรุปรายเดือน (Monthly)';
-        document.getElementById('header-subtitle').innerText = 'BB-2026 · ทุกฝ่ายในหน้าเดียว · ข้อมูล Weekly ชุดเดิม';
+        document.getElementById('header-subtitle').innerText = 'BB-2026 · ยอดขายและผลงานรายเดือน';
         document.getElementById('error-banner-container').innerHTML = '';
         if (isUsingMock) {
             empty(container, 'Monthly ยังอ่านข้อมูลจริงไม่ได้', 'Weekly กำลังใช้ข้อมูลจำลอง จึงไม่แสดงตัวเลขจำลองเป็นรายงาน Monthly กรุณารีเฟรชเมื่อเชื่อมต่อชีตได้');
@@ -497,8 +503,8 @@
                     <div class="monthly-company-list">${Object.entries(month.sales.companies).map(([key, company]) => {
                         const progress = company.target > 0 ? company.actual / company.target * 100 : null;
                         return `<div class="monthly-company monthly-company-${key}"><span class="monthly-company-icon"><i data-lucide="${key === 'gfs' ? 'building-2' : key === 'mhl' ? 'layers' : 'car-front'}" aria-hidden="true"></i></span><div class="monthly-reference-company-name"><h4>${key.toUpperCase()}</h4><p>${key === 'car' ? 'ฟิล์มรถยนต์' : 'ฟิล์มอาคาร'}</p></div>
-                            <div class="monthly-reference-company-progress"><div class="monthly-progress" aria-hidden="true"><span style="width:${planDerived || progress === null ? 0 : Math.max(0, Math.min(progress, 100))}%"></span></div><p>เป้า ${money(company.target)} บาท</p></div>
-                            <div class="monthly-reference-company-amount"><strong>${money(company.actual)} <small>บาท</small></strong><span class="monthly-company-rate">${rate(progress)}</span></div></div>`;
+                            <div class="monthly-reference-company-progress"><div class="monthly-progress" aria-hidden="true"><span style="width:${planDerived || progress === null ? 0 : Math.max(0, Math.min(progress, 100))}%"></span></div><p>เป้า ${salesMoney(company.target)} บาท</p></div>
+                            <div class="monthly-reference-company-amount"><strong>${salesMoney(company.actual)} <small>บาท</small></strong><span class="monthly-company-rate">${rate(progress)}</span></div></div>`;
                     }).join('')}</div>
                     ${mismatched ? `<p class="monthly-data-note">ผลรวมรายธุรกิจต่างจาก Total Sales: ยอดขาย ${signed(salesDifference)} บาท / เป้า ${signed(targetDifference)} บาท · การ์ดยอดรวมยึดต้นทาง ไม่ปรับยอดให้เท่ากัน</p>` : ''}
                 </article>
@@ -517,8 +523,8 @@
                     <div class="monthly-card-heading monthly-panel-heading"><span class="monthly-panel-icon"><i data-lucide="chart-column-increasing" aria-hidden="true"></i></span><div><h3>ยอดขาย ค่าใช้จ่าย และเป้าหมายรายเดือน</h3><p>ปี ${month.year} · หน่วยบาท · เฉพาะเดือนที่มียอดขายหรือค่าใช้จ่าย</p></div></div>
                     <div class="monthly-chart-wrap" tabindex="0" role="region" aria-label="กราฟยอดขายและค่าใช้จ่ายรายเดือน เลื่อนแนวนอนเพื่อดูครบ"><div class="monthly-chart-plot"><canvas id="monthly-sales-chart" role="img" aria-label="กราฟแท่งยอดขายสีฟ้าและค่าใช้จ่ายสีส้มซ้อนจากฐานศูนย์เดียวกัน ไม่บวกยอดเข้าด้วยกัน พร้อมเส้นเป้าหมาย ถ้วยรางวัลเมื่อยอดขายถึงเป้า ข้อมูลตัวเลขอยู่ในตารางด้านล่าง"></canvas></div></div>
                     <p id="monthly-chart-status" class="monthly-caption" role="status" hidden></p>
-                    <details id="monthly-sales-details" class="monthly-details"><summary>ดูตัวเลขรายเดือน</summary><div class="monthly-table-wrap" tabindex="0" role="region" aria-label="ตารางยอดขายและค่าใช้จ่ายรายเดือน"><table class="monthly-table"><thead><tr><th scope="col">เดือน</th><th scope="col">เป้าหมาย (บาท)</th><th scope="col" class="monthly-sales-value">ยอดตาม Weekly (บาท)</th><th scope="col" class="monthly-expense-value">ค่าใช้จ่ายรวม (บาท)</th><th scope="col">ส่วนต่าง (บาท)<small class="monthly-difference-formula">ยอดขาย − ค่าใช้จ่าย</small></th><th scope="col">ผลต่างเทียบเป้า (%)</th></tr></thead><tbody>
-                        ${comparisonMonths.map(item => `<tr${item.key === month.key ? ' class="monthly-selected-row"' : ''}><th scope="row">${safe(item.label)}${periodNotes(item)}${reachedTarget(item) ? ' <span class="monthly-award-note">🏆 ถึงเป้า</span>' : ''}</th><td>${item.expenseOnly ? '—' : money(item.sales.target)}</td><td class="monthly-sales-value">${item.expenseOnly ? '—' : money(item.sales.actual)}</td>${BBMonthlyExpenses.cell(item.key)}${BBMonthlyExpenses.differenceCell(item)}<td>${salesStatus(item).kind === 'pending' ? '—' : signedChartPercent(targetVariance(item))}</td></tr>`).join('')}
+                    <details id="monthly-sales-details" class="monthly-details"><summary>ดูตัวเลขรายเดือน</summary><div class="monthly-table-wrap" tabindex="0" role="region" aria-label="ตารางยอดขายและค่าใช้จ่ายรายเดือน"><table class="monthly-table"><thead><tr><th scope="col">เดือน</th><th scope="col">เป้าหมาย (บาท)</th><th scope="col" class="monthly-sales-value">ยอดขายรายเดือน (บาท)</th><th scope="col" class="monthly-expense-value">ค่าใช้จ่ายรวม (บาท)</th><th scope="col">ส่วนต่าง (บาท)<small class="monthly-difference-formula">ยอดขาย − ค่าใช้จ่าย</small></th><th scope="col">ผลต่างเทียบเป้า (%)</th></tr></thead><tbody>
+                        ${comparisonMonths.map(item => `<tr${item.key === month.key ? ' class="monthly-selected-row"' : ''}><th scope="row">${safe(item.label)}${periodNotes(item)}${reachedTarget(item) ? ' <span class="monthly-award-note">🏆 ถึงเป้า</span>' : ''}</th><td>${item.expenseOnly ? '—' : salesMoney(item.sales.target)}</td><td class="monthly-sales-value">${item.expenseOnly ? '—' : salesMoney(item.sales.actual)}</td>${BBMonthlyExpenses.cell(item.key)}${BBMonthlyExpenses.differenceCell(item)}<td>${salesStatus(item).kind === 'pending' ? '—' : signedChartPercent(targetVariance(item))}</td></tr>`).join('')}
                     </tbody>${BBMonthlyExpenses.renderTotals(comparisonMonths)}</table></div></details>
                     ${BBMonthlyExpenses.renderNotes(month.year)}
                 </article>
@@ -882,7 +888,7 @@
                 data: {
                     labels: months.map(month => chartLabel(month, selectedKey)),
                     datasets: [
-                        { label: 'ยอดตาม Weekly', data: months.map(month => month.coverage.hasPlanDerived ? null : month.sales.actual), backgroundColor: months.map(month => month.key === selectedKey ? '#2464de' : '#3c89f7'), borderColor: months.map(month => month.key === selectedKey ? '#174dac' : '#3478dd'), borderWidth: 1, borderRadius: { topLeft: 7, topRight: 7 }, borderSkipped: 'bottom', pointStyle: 'rectRounded', order: 2, grouped: false, barPercentage: .78, categoryPercentage: .72 },
+                        { label: 'ยอดขายรายเดือน', data: months.map(month => month.coverage.hasPlanDerived ? null : month.sales.actual), backgroundColor: months.map(month => month.key === selectedKey ? '#2464de' : '#3c89f7'), borderColor: months.map(month => month.key === selectedKey ? '#174dac' : '#3478dd'), borderWidth: 1, borderRadius: { topLeft: 7, topRight: 7 }, borderSkipped: 'bottom', pointStyle: 'rectRounded', order: 2, grouped: false, barPercentage: .78, categoryPercentage: .72 },
                         { type: 'line', label: 'เป้ารวมเดือน', data: months.map(month => month.sales.target), borderColor: '#7890ad', backgroundColor: 'transparent', borderWidth: 2.5, borderDash: [8, 5], pointStyle: 'line', pointRadius: months.map(month => month.key === selectedKey ? 5 : 3), pointHoverRadius: 6, pointBackgroundColor: '#fff', pointBorderColor: '#7890ad', pointBorderWidth: 2, tension: .2, fill: false, spanGaps: false, order: 0 },
                         { type: 'bar', label: 'ค่าใช้จ่ายรวม', data: expenseValues, backgroundColor: months.map(month => month.key === selectedKey ? '#ed8b2f' : '#f7a552'), borderColor: '#c76a24', borderWidth: 1, borderRadius: { topLeft: 5, topRight: 5 }, borderSkipped: 'bottom', pointStyle: 'rectRounded', order: 1, grouped: false, barPercentage: .40, categoryPercentage: .72 }
                     ]
@@ -895,7 +901,7 @@
                         legend: { position: 'top', align: 'end', labels: { boxWidth: 18, boxHeight: 12, padding: 16, usePointStyle: true, font: { family: 'Sarabun', size: 12 } } },
                         tooltip: { callbacks: {
                             title: items => { const month = months[items[0].dataIndex]; return `${month.label}${periodNotes(month)}`; },
-                            label: item => `${item.dataset.label}: ${item.datasetIndex === 2 ? BBMonthlyExpenses.money(item.raw) : money(item.raw)} บาท`,
+                            label: item => `${item.dataset.label}: ${item.datasetIndex === 2 ? BBMonthlyExpenses.money(item.raw) : salesMoney(item.raw)} บาท`,
                             afterBody: items => {
                                 const month = months[items[0].dataIndex];
                                 const status = salesStatus(month);

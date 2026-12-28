@@ -82,8 +82,29 @@ const periodCases = [
     ['1–7 ม.ค. 2569', '2026-01', '2026-01-01', '2026-01-07', false],
     ['1–7 ม.ค.', '2026-01', '2026-01-01', '2026-01-07', false],
     ['1 มิ.ย.– 5 มิ.ย.\n5 วัน', '2026-06', '2026-06-01', '2026-06-05', false],
+    ['12 ธ.ค – 18 ธ.ค\n6 วัน', '2026-12', '2026-12-12', '2026-12-18', false],
+    ['19 ธ.ค – 25 ธ.ค\n6 วัน', '2026-12', '2026-12-19', '2026-12-25', false],
+    ['26 ธ.ค – 31 ธ.ค\n2 วัน', '2026-12', '2026-12-26', '2026-12-31', false],
     ['23–29 ก.พ. 2024', '2024-02', '2024-02-23', '2024-02-29', false]
 ];
+
+test('Monthly sheet values override weekly sums field by field, including zero', () => {
+    const row = {
+        id: 'w56', week: 'Week 56', dateRange: '19 ธ.ค – 25 ธ.ค\n6 วัน',
+        salesActualTotal: 80, salesTargetTotal: 100,
+        gfs: { actual: 80, target: 100 },
+        overviewMonthlySales: { total: { actual: 120.25, target: null }, gfs: { actual: 0, target: 110 } }
+    };
+    const { months, skipped } = build([row], '2026-12-28');
+    assert.equal(skipped.length, 0);
+    const [month] = months;
+    assert.equal(month.sales.actual, 120.25);
+    assert.equal(month.sales.target, 100);
+    assert.equal(month.sales.companies.gfs.actual, 0);
+    assert.equal(month.sales.companies.gfs.target, 110);
+    assert.equal(month.entries[0].salesActual, 80);
+    assert.equal(month.entries[0].salesTarget, 100);
+});
 
 for (const [text, key, start, end, crossMonth] of periodCases) {
     test(`parsePeriod: ${JSON.stringify(text)}`, () => {

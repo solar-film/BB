@@ -610,7 +610,7 @@ test('Monthly chart draws compact values and signed target results only for non-
     assert.equal(calls.filter(call => call[0] === 'translate').length, 4, 'One sad face and three trophies are drawn');
     assert.equal(calls.filter(call => call[0] === 'arc').length, 4, 'Only the below-target month uses the four-path sad face');
     assert.equal(config.plugins.filter(plugin => plugin.id === 'monthlyTargetTrophies').length, 1);
-    assert.equal(config.data.datasets[0].label, 'ยอดตาม Weekly');
+    assert.equal(config.data.datasets[0].label, 'ยอดขายรายเดือน');
     assert.equal(config.data.datasets[1].label, 'เป้ารวมเดือน');
     assert.equal(config.data.datasets[1].type, 'line');
     assert.deepEqual(Array.from(config.data.datasets[1].borderDash), [8, 5]);
@@ -893,7 +893,7 @@ test('monthly table puts target first, highlights sales/expenses, and subtracts 
     app.run("changePage('monthly')");
     const table = app.content().split('id="monthly-sales-details"')[1].split('</table>')[0];
     const headings = [...table.matchAll(/<th scope="col"[^>]*>([\s\S]*?)<\/th>/g)].map(match => plainText(match[1]));
-    assert.deepEqual(headings.slice(0, 4), ['เดือน', 'เป้าหมาย (บาท)', 'ยอดตาม Weekly (บาท)', 'ค่าใช้จ่ายรวม (บาท)']);
+    assert.deepEqual(headings.slice(0, 4), ['เดือน', 'เป้าหมาย (บาท)', 'ยอดขายรายเดือน (บาท)', 'ค่าใช้จ่ายรวม (บาท)']);
     assert.match(headings[4], /ส่วนต่าง \(บาท\).*ยอดขาย − ค่าใช้จ่าย/);
     assert.match(table, /<th scope="col" class="monthly-sales-value">/);
     assert.match(table, /<th scope="col" class="monthly-expense-value">/);

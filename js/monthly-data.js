@@ -4,7 +4,7 @@
 
     const MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
     const FULL_MONTHS = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
-    const MONTH_PATTERN = [...MONTHS, ...FULL_MONTHS].map(value => value.replace(/\./g, '\\.')).join('|');
+    const MONTH_PATTERN = [...MONTHS.map(value => value.slice(0, -1).replace(/\./g, '\\.') + '\\.?'), ...FULL_MONTHS].join('|');
     const ENDPOINT = new RegExp(`^(\\d{1,2})\\s*(${MONTH_PATTERN})?\\s*((?:20|25)\\d{2})?$`);
     const number = value => typeof value === 'number' && Number.isFinite(value) ? value : 0;
     const ratio = (actual, total, scale = 1) => total > 0 ? actual / total * scale : null;
@@ -40,7 +40,7 @@
     function endpoint(value) {
         const match = value.trim().match(ENDPOINT);
         if (!match) return null;
-        const index = MONTHS.indexOf(match[2]);
+        const index = match[2] ? MONTHS.indexOf(match[2].replace(/\.?$/, '.')) : -1;
         const fullIndex = FULL_MONTHS.indexOf(match[2]);
         return { day: Number(match[1]), month: index >= 0 ? index + 1 : fullIndex >= 0 ? fullIndex + 1 : null, year: match[3] ? yearNumber(match[3]) : null };
     }
@@ -108,6 +108,7 @@
     function build(rows, options = {}) {
         const today = /^\d{4}-\d{2}-\d{2}$/.test(options.today || '') ? options.today : bangkokToday();
         const groups = new Map();
+        const salesSources = new Map();
         const skipped = [];
         for (const row of Array.isArray(rows) ? rows : []) {
             const period = parsePeriod(row?.dateRange, options.sourceYear || 2026);
@@ -116,6 +117,7 @@
                 continue;
             }
             if (!groups.has(period.key)) groups.set(period.key, emptyMonth(period, today));
+            if (row.overviewMonthlySales) salesSources.set(period.key, row.overviewMonthlySales);
             const month = groups.get(period.key);
             const actual = number(getTotalSalesActual(row));
             const target = number(getTotalSalesTarget(row));
@@ -152,8 +154,6 @@
             for (const company of BUILDING_COMPANIES) {
                 addFields(month.admin.details.contacts[company], row.admin?.contacts?.[company], CONTACT_CHANNELS, departmentActivity);
                 addFields(month.admin.details.leads[company], row.admin?.leads?.[company], CONTACT_CHANNELS, departmentActivity);
-                month.building.actual += number(row[company]?.actual);
-                month.building.target += number(row[company]?.target);
             }
             for (const key of ['newSales', 'oldSales', 'newInstalls', 'oldInstalls']) {
                 addFields(month.admin.details[key], row.admin?.sales?.[key], BUILDING_COMPANIES, departmentActivity);
@@ -231,6 +231,18 @@
         const months = [...groups.values()].sort((a, b) => a.key.localeCompare(b.key));
         for (const month of months) {
             month.entries.sort((a, b) => a.end.localeCompare(b.end) || a.start.localeCompare(b.start));
+            const source = salesSources.get(month.key);
+            for (const [key, totals] of Object.entries({ total: month.sales, ...month.sales.companies })) {
+                for (const field of ['actual', 'target']) {
+                    const value = source?.[key]?.[field];
+                    if (Number.isFinite(value)) totals[field] = value;
+                }
+            }
+            month.coverage.chartData.sales ||= !month.coverage.hasPlanDerived && month.sales.actual !== 0;
+            for (const company of BUILDING_COMPANIES) {
+                month.building.actual += month.sales.companies[company].actual;
+                month.building.target += month.sales.companies[company].target;
+            }
             month.sales.progress = ratio(month.sales.actual, month.sales.target, 100);
             month.marketing.roas = ratio(month.sales.actual, month.marketing.actual);
             month.admin.conversion = ratio(month.admin.leads, month.admin.contacts, 100);
