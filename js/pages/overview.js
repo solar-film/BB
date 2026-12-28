@@ -285,35 +285,36 @@ function renderOverviewHTML(current, m, opt, container) {
         </section>
     `;
 
+    const donutCanvas = document.getElementById('donutTopCanvas');
     setTimeout(() => {
-        const donutCanvas = document.getElementById('donutTopCanvas');
-        if (donutCanvas) {
-            charts.donutTop = new Chart(donutCanvas.getContext('2d'), {
-                type: 'doughnut',
-                data: {
-                    labels: ['GFS', 'MHL', 'CAR'],
-                    datasets: [{
-                        data: [current.gfs.actual, current.mhl.actual, current.car.actual],
-                        backgroundColor: ['#1464f4', '#fb8c00', '#00b451'],
-                        borderColor: '#ffffff',
-                        borderWidth: 4,
-                        cutout: '64%'
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            callbacks: {
-                                label: (context) => `${context.label}: ${currency(context.raw)}`
-                            }
+        // A newer render replaces the canvases before its own timer draws the charts.
+        if (!donutCanvas || document.getElementById('donutTopCanvas') !== donutCanvas) return;
+
+        charts.donutTop = new Chart(donutCanvas.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: ['GFS', 'MHL', 'CAR'],
+                datasets: [{
+                    data: [current.gfs.actual, current.mhl.actual, current.car.actual],
+                    backgroundColor: ['#1464f4', '#fb8c00', '#00b451'],
+                    borderColor: '#ffffff',
+                    borderWidth: 4,
+                    cutout: '64%'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (context) => `${context.label}: ${currency(context.raw)}`
                         }
                     }
                 }
-            });
-        }
+            }
+        });
         renderBasicTrendChart(current);
         renderOverviewWeeklyTrendChart(current);
     }, 50);

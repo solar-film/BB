@@ -1644,6 +1644,30 @@ test('Monthly weekly roll-up card keeps every source week and reconciled totals 
     assert.equal(app.warnings.length, 0);
 });
 
+test('Overview draws charts once for the latest render when weeks change before the chart timer fires', () => {
+    const app = createHarness();
+    app.run(`
+        dashboardData = dashboardData.map((row, index) => ({
+            ...row, gfs: { ...row.gfs, actual: 10 + index }
+        }));
+        changePage('overview');
+        handleWeekChange({ target: { value: 'fixture-feb-1' } });
+        handleWeekChange({ target: { value: 'fixture-jan-1' } });
+    `);
+    const callbacks = app.scheduled.splice(0);
+    for (const draw of callbacks) draw();
+    assert.equal(app.chartInstances.length, 3);
+    const [donut] = app.chartInstances.filter(chart => chart.config.type === 'doughnut');
+    assert.equal(donut.config.data.datasets[0].data[0], 10);
+    assert.equal(donut.canvas.canvas, app.elements.get('donutTopCanvas'));
+
+    app.run("handleWeekChange({ target: { value: 'fixture-feb-1' } })");
+    for (const draw of app.scheduled.splice(0)) draw();
+    assert.equal(donut.destroyed, true);
+    assert.equal(app.run('charts.donutTop.config.data.datasets[0].data[0]'), 12);
+    assert.equal(app.chartInstances.filter(chart => !chart.destroyed).length, 3);
+});
+
 test('Overview shows the sales difference against each card target and updates when switching weeks', () => {
     const app = createHarness();
     app.run(`
