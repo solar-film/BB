@@ -13,13 +13,12 @@ function renderOverviewHTML(current, m, opt, container) {
         mhl: current.mhl.actual,
         car: current.car.actual
     };
-    const monthSalesByCompany = dashboardData
-        .filter(d => extractMonthGroup(d.dateRange) === m.monthly.label)
-        .reduce((sum, d) => ({
-            gfs: sum.gfs + d.gfs.actual,
-            mhl: sum.mhl + d.mhl.actual,
-            car: sum.car + d.car.actual
-        }), { gfs: 0, mhl: 0, car: 0 });
+    const month = groupOverviewSales(dashboardData).get(m.monthly.label);
+    const monthSalesByCompany = {
+        gfs: month?.gfs.actual || 0,
+        mhl: month?.mhl.actual || 0,
+        car: month?.car.actual || 0
+    };
 
     const currentIndex = dashboardData.findIndex(d => d.id === current.id);
     const ytdSalesByCompany = dashboardData.slice(0, currentIndex + 1)

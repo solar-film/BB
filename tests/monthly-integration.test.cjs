@@ -1643,3 +1643,50 @@ test('Monthly weekly roll-up card keeps every source week and reconciled totals 
     assert.equal(app.counters.fetch, 0);
     assert.equal(app.warnings.length, 0);
 });
+
+test('Overview groups weekly dates with or without a final month dot', () => {
+    const app = createHarness();
+    const metrics = JSON.parse(app.run(`
+        dashboardData = [
+            { id: 'dec1', dateRange: '1 ธ.ค. - 4 ธ.ค.\\n5 วัน', salesActualTotal: 100, salesTargetTotal: 500, marketing: { gfs: {actual: 0}, mhl: {actual: 0}, car: {actual: 0} } },
+            { id: 'dec2', dateRange: '19 ธ.ค – 25 ธ.ค\\n6 วัน', salesActualTotal: 200, salesTargetTotal: 500, marketing: { gfs: {actual: 0}, mhl: {actual: 0}, car: {actual: 0} } },
+            { id: 'jan', dateRange: '28 ธ.ค. – 3 ม.ค. 2027', salesActualTotal: 800, salesTargetTotal: 500, marketing: { gfs: {actual: 0}, mhl: {actual: 0}, car: {actual: 0} } }
+        ];
+        selectedId = 'dec2';
+        JSON.stringify(calculateMetrics(dashboardData[1]))
+    `));
+    assert.equal(metrics.monthly.label, 'ธ.ค. 2026');
+    assert.equal(metrics.monthly.a, 300);
+    assert.equal(metrics.monthly.t, 1000);
+    assert.equal(metrics.weekly.a, 200);
+});
+
+test('Overview revenue chart groups December sales and targets for each company', () => {
+    const app = createHarness();
+    app.elements.set('trendChartCanvas', app.context.document.createElement('canvas'));
+    app.run(`
+        const decemberTrend = (dateRange, gfs, mhl, car, target) => ({
+            dateRange,
+            gfs: { actual: gfs, target: target * 3 },
+            mhl: { actual: mhl, target: target * 2 },
+            car: { actual: car, target },
+        });
+        dashboardData = [
+            decemberTrend('24 พ.ย. – 30 พ.ย. 2026', 90, 90, 90, 90),
+            decemberTrend('1 ธ.ค. – 4 ธ.ค. 2026', 100, 200, 300, 10),
+            decemberTrend('12 ธ.ค – 18 ธ.ค 6 วัน', 400, 500, 600, 20),
+            decemberTrend('19 ธ.ค – 25 ธ.ค 6 วัน', 700, 800, 900, 30),
+            decemberTrend('26 ธ.ค – 31 ธ.ค 2 วัน', 0, 0, 0, 5),
+        ];
+        overviewTimeframe = 'monthly';
+    `);
+    for (const [company, actual, target] of [
+        ['total', 4500, 390], ['gfs', 1200, 195], ['mhl', 1500, 130], ['car', 1800, 65],
+    ]) {
+        app.run('activeChartTab = ' + JSON.stringify(company) + '; renderBasicTrendChart();');
+        const { labels, datasets } = app.chartInstances.at(-1).config.data;
+        assert.deepEqual(Array.from(labels), ['พ.ย. 2026', 'ธ.ค. 2026'], company);
+        assert.equal(datasets[0].data[1], actual, company);
+        assert.equal(datasets[1].data[1], target, company);
+    }
+});

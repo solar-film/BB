@@ -233,6 +233,14 @@ async function loadData() {
             // Use the Monthly cell following each week's column so the monthly
             // dashboard matches the source instead of reconstructing a ratio.
             const monthlyColumn = findFollowingMonthlyColumn(parsed[1], i);
+            const weekMonth = extractMonthGroup(parsed[2]?.[i]?.trim() || "");
+            const sourceMonth = extractMonthGroup(parsed[2]?.[monthlyColumn - 1]?.trim() || "");
+            const overviewMonthlySales = monthlyColumn >= 0 && sourceMonth && weekMonth === sourceMonth
+                ? Object.fromEntries(Object.entries({ total: 7, gfs: 12, mhl: 18, car: 24 }).map(([key, row]) => [key, {
+                    target: sourceMetricNumber(parsed[row]?.[monthlyColumn]),
+                    actual: sourceMetricNumber(parsed[row + 1]?.[monthlyColumn])
+                }]))
+                : null;
             const carMonthlyCustomerCost = monthlyColumn >= 0
                 ? sourceMetricNumber(parsed[78]?.[monthlyColumn])
                 : null;
@@ -276,6 +284,7 @@ async function loadData() {
 
             weeksData.push({
                 id: `col-${i}`, week: weekName, dateRange: parsed[2][i]?.trim() || '-',
+                overviewMonthlySales,
                 salesTargetTotal: cleanNumber(parsed[7]?.[i]),
                 salesActualTotal: cleanNumber(parsed[8]?.[i]),
                 gfs: { target: cleanNumber(parsed[12]?.[i]), actual: cleanNumber(parsed[13]?.[i]) },

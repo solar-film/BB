@@ -60,34 +60,8 @@ function renderBasicTrendChart(current) {
     let dTar = [];
 
     if (overviewTimeframe === 'monthly') {
-        // 1. จัดกลุ่มข้อมูลเป็นรายเดือน
-        const monthlyDataMap = {};
-        const monthsOrder = [];
-
-        dashboardData.forEach(d => {
-            const monthGroup = extractMonthGroup(d.dateRange);
-            if (!monthlyDataMap[monthGroup]) {
-                monthlyDataMap[monthGroup] = {
-                    label: monthGroup,
-                    total: { actual: 0, target: 0 },
-                    gfs: { actual: 0, target: 0 },
-                    mhl: { actual: 0, target: 0 },
-                    car: { actual: 0, target: 0 }
-                };
-                monthsOrder.push(monthGroup);
-            }
-            monthlyDataMap[monthGroup].total.actual += getTotalSalesActual(d);
-            monthlyDataMap[monthGroup].total.target += getTotalSalesTarget(d);
-            monthlyDataMap[monthGroup].gfs.actual += d.gfs.actual;
-            monthlyDataMap[monthGroup].gfs.target += d.gfs.target;
-            monthlyDataMap[monthGroup].mhl.actual += d.mhl.actual;
-            monthlyDataMap[monthGroup].mhl.target += d.mhl.target;
-            monthlyDataMap[monthGroup].car.actual += d.car.actual;
-            monthlyDataMap[monthGroup].car.target += d.car.target;
-        });
-
-        // 2. ดึงข้อมูลรายเดือนที่มีการดำเนินงาน (ยอดรวม > 0)
-        const recentData = monthsOrder.map(m => monthlyDataMap[m]).filter(d => (d.total.actual + d.total.target) > 0);
+        const recentData = [...groupOverviewSales(dashboardData).values()]
+            .filter(month => month.total.actual + month.total.target > 0);
 
         labels = recentData.map(d => d.label);
         dAct = recentData.map(d => {

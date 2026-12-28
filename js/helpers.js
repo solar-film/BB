@@ -74,7 +74,10 @@ function extractMonthGroup(dateRangeStr) {
     const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
     let foundMonth = '';
     const tokens = dateRangeStr.split(/[\s\-–]+/);
-    for (let i = tokens.length - 1; i >= 0; i--) { if (months.includes(tokens[i].trim())) { foundMonth = tokens[i].trim(); break; } }
+    for (let i = tokens.length - 1; i >= 0; i--) {
+        const month = tokens[i].endsWith('.') ? tokens[i] : tokens[i] + '.';
+        if (months.includes(month)) { foundMonth = month; break; }
+    }
     if (foundMonth) {
         const yearMatch = dateRangeStr.match(/(20\d{2}|25\d{2})/);
         return `${foundMonth} ${yearMatch ? yearMatch[0] : '2026'}`;
@@ -87,6 +90,33 @@ function destroyAllCharts() {
     charts = {};
 }
 
+function groupOverviewSales(weeks) {
+    const months = new Map();
+    const keys = ["total", "gfs", "mhl", "car"];
+    for (const week of weeks) {
+        const label = extractMonthGroup(week.dateRange);
+        if (!months.has(label)) {
+            months.set(label, { label, ...Object.fromEntries(keys.map(key => [key, { actual: 0, target: 0 }])) });
+        }
+        const month = months.get(label);
+        month.total.actual += getTotalSalesActual(week);
+        month.total.target += getTotalSalesTarget(week);
+        for (const key of keys.slice(1)) {
+            month[key].actual += week[key]?.actual || 0;
+            month[key].target += week[key]?.target || 0;
+        }
+        if (week.overviewMonthlySales) month.source = week.overviewMonthlySales;
+    }
+    for (const month of months.values()) {
+        for (const key of keys) {
+            const source = month.source?.[key];
+            if (Number.isFinite(source?.actual)) month[key].actual = source.actual;
+            if (Number.isFinite(source?.target)) month[key].target = source.target;
+        }
+    }
+    return months;
+}
+
 function calculateMetrics(current) {
     const YEARLY_TARGET = 100000000;
     const cIdx = dashboardData.findIndex(d => d.id === selectedId);
@@ -94,13 +124,9 @@ function calculateMetrics(current) {
     const ytdData = dashboardData.slice(0, cIdx + 1);
     let ytdActual = ytdData.reduce((s, d) => s + getTotalSalesActual(d), 0);
     const monthGroup = extractMonthGroup(current.dateRange);
-    let mTarget = 0, mActual = 0;
-    dashboardData.forEach(d => {
-        if (extractMonthGroup(d.dateRange) === monthGroup) {
-            mTarget += getTotalSalesTarget(d);
-            mActual += getTotalSalesActual(d);
-        }
-    });
+    const monthly = groupOverviewSales(dashboardData).get(monthGroup)?.total;
+    const mTarget = monthly?.target || 0;
+    const mActual = monthly?.actual || 0;
     const prev = cIdx > 0 ? dashboardData[cIdx - 1] : null;
     const wT = getTotalSalesTarget(current);
     const wA = getTotalSalesActual(current);
